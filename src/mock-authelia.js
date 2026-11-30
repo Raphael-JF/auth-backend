@@ -2,10 +2,27 @@ import Fastify from "fastify";
 
 const app = Fastify({ logger: true });
 
-app.get("/api/authz/forward-auth", async (request, reply) => {
-  const cookie = request.headers.cookie;
+const sessions = new Map([
+  ["mock_session=admin", {
+    username: "raph",
+    groups: ["admins", "recipiz"],
+  }],
 
-  if (cookie !== "mock_session=admin") {
+  ["mock_session=recipiz", {
+    username: "alice",
+    groups: ["recipiz"],
+  }],
+
+  ["mock_session=guest", {
+    username: "bob",
+    groups: [],
+  }],
+]);
+
+app.get("/api/authz/forward-auth", async (request, reply) => {
+  const session = sessions.get(request.headers.cookie);
+
+  if (!session) {
     return reply
       .header("Location", "https://auth.test/")
       .code(401)
@@ -13,8 +30,8 @@ app.get("/api/authz/forward-auth", async (request, reply) => {
   }
 
   return reply
-    .header("Remote-User", "raph")
-    .header("Remote-Groups", "admins,recipiz")
+    .header("Remote-User", session.username)
+    .header("Remote-Groups", session.groups.join(","))
     .code(200)
     .send();
 });

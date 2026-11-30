@@ -2,6 +2,8 @@ import Fastify from "fastify";
 import proxy from "@fastify/http-proxy";
 import { readFileSync } from "node:fs";
 import { verifySession } from "./authelia.js";
+import { canAccess } from "./authorization.js";
+import { rewriteRequestHeaders } from "./headers.js";
 
 const config = JSON.parse(
   readFileSync(
@@ -13,6 +15,7 @@ const config = JSON.parse(
 const app = Fastify({
   logger: true,
 });
+app.decorateRequest("session", null);
 
 for (const [name, service] of Object.entries(config.services)) {
   app.register(proxy, {
@@ -20,6 +23,10 @@ for (const [name, service] of Object.entries(config.services)) {
 
     constraints: {
       host: service.domain,
+    },
+
+    replyOptions: {
+      rewriteRequestHeaders,
     },
 
     websocket: false,
@@ -49,6 +56,13 @@ for (const [name, service] of Object.entries(config.services)) {
           });
       }
 
+      if (!canAccess(session, service)) {
+        return reply.code(403).send({
+          error: "Forbidden",
+        });
+      }
+
+      request.session = session;
       request.log.info({
         username: session.username,
         groups: session.groups,

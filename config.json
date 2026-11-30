@@ -3,11 +3,13 @@
   "services": {
     "homepage": {
       "domain": "homepage.test",
-      "upstream": "http://127.0.0.1:8082"
+      "upstream": "http://127.0.0.1:8082",
+      "allowedGroups": ["admins"]
     },
     "recipiz": {
       "domain": "recipiz.test",
-      "upstream": "http://127.0.0.1:8083"
+      "upstream": "http://127.0.0.1:8083",
+      "allowedGroups": ["admins", "recipiz"]
     }
   },
   "authelia": {
