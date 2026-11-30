@@ -15,7 +15,10 @@ export function rewriteRequestHeaders(request, headers) {
   if (request.session?.authenticated) {
     result["remote-user"] = request.session.username;
     result["remote-groups"] = request.session.groups.join(",");
-  }
 
-  return result;
+    if (request.session.uuid) {
+      result["remote-uuid"] = request.session.uuid;
+    }
+  }  
+  return result; 
 }

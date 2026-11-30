@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { verifySession } from "./authelia.js";
 import { canAccess } from "./authorization.js";
 import { rewriteRequestHeaders } from "./headers.js";
+import { isValidLoginUrl } from "./redirects.js";
 
 const config = JSON.parse(
   readFileSync(
@@ -49,11 +50,37 @@ for (const [name, service] of Object.entries(config.services)) {
       }
 
       if (!session.authenticated) {
-        return reply
-          .code([401, 403].includes(session.status) ? session.status : 503)
-          .send({
-            error: "Access denied",
+        if (session.status === 403) {
+          if (optional)
+            return;
+
+          return reply.code(403).send({
+            error: "Forbidden",
           });
+        }
+
+        if (!session.authenticationRequired) {
+          return reply.code(503).send({
+            error: "Authentication unavailable",
+          });
+        }
+
+        if (optional)
+          return;
+
+        if (["GET", "HEAD"].includes(request.method)) {
+          if (!isValidLoginUrl(session.loginUrl, config.authelia)) {
+            return reply.code(502).send({
+              error: "Invalid authentication redirect",
+            });
+          }
+
+          return reply.redirect(session.loginUrl);
+        }
+
+        return reply.code(401).send({
+          error: "Authentication required",
+        });
       }
 
       if (!canAccess(session, service)) {
@@ -63,6 +90,8 @@ for (const [name, service] of Object.entries(config.services)) {
       }
 
       request.session = session;
+
+
       request.log.info({
         username: session.username,
         groups: session.groups,

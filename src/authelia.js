@@ -7,12 +7,12 @@ export async function verifySession(request, authelia, service) {
       signal: AbortSignal.timeout(5000),
 
       headers: {
-        "Cookie": request.headers.cookie ?? "",
-        "X-Forwarded-Host": service.domain,
-        "X-Forwarded-Proto": "https",
-        "X-Forwarded-URI": request.url,
-        "X-Forwarded-Method": request.method,
-        "X-Forwarded-For": request.ip,
+        "cookie": request.headers.cookie ?? "",
+        "x-forwarded-host": service.domain,
+        "x-forwarded-proto": "https",
+        "x-forwarded-uri": request.url,
+        "x-forwarded-method": request.method,
+        "x-forwarded-for": request.ip,
       },
     }
   );
@@ -23,6 +23,7 @@ export async function verifySession(request, authelia, service) {
     status: response.status,
 
     authenticated: response.ok && Boolean(username),
+    authenticationRequired: [302, 303, 401].includes(response.status),
 
     username,
 
@@ -31,6 +32,7 @@ export async function verifySession(request, authelia, service) {
       .map(group => group.trim())
       .filter(Boolean),
 
+    uuid: response.headers.get("remote-uuid"),
     loginUrl: response.headers.get("location"),
   };
 
