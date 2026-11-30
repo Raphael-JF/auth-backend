@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import proxy from "@fastify/http-proxy";
-import { readFileSync } from "node:fs";
+import { loadConfig } from "./config.js";
 
 import {
   rewriteRequestHeaders,
@@ -13,16 +13,15 @@ import {
 } from "./auth.js";
 
 import { registerAuthRoutes } from "./auth-routes.js";
+import { createCsrfHook } from "./csrf.js";
 
-const config = JSON.parse(
-  readFileSync(
-    process.env.CONFIG_PATH ?? "./config.json",
-    "utf8"
-  )
+const config = loadConfig(
+  process.env.CONFIG_PATH ?? "./config.json"
 );
 
 const app = Fastify({
   logger: true,
+  trustProxy: "127.0.0.1",
 });
 
 app.decorateRequest("session", null);
@@ -30,6 +29,7 @@ app.decorateRequest("session", null);
 for (const service of Object.values(config.services)) {
   const authenticate = createAuthHook(config, service);
   const authorize = createAccessHook(config, service);
+  const csrf = createCsrfHook(service);
 
   registerAuthRoutes(app, config, service, authenticate);
 
@@ -45,9 +45,10 @@ for (const service of Object.values(config.services)) {
         rewriteRequestHeaders(
           request,
           headers,
-          config.authelia.cookieName
+          config.authelia.cookieName,
+          service
         ),
-      rewriteResponseHeaders: (headers) =>
+      rewriteHeaders: (headers) =>
         rewriteResponseHeaders(
           headers,
           config.authelia.cookieName
@@ -57,6 +58,11 @@ for (const service of Object.values(config.services)) {
     websocket: false,
 
     preHandler: async (request, reply) => {
+      await csrf(request, reply);
+
+      if (reply.sent)
+        return;
+
       await authenticate(request, reply);
 
       if (reply.sent)

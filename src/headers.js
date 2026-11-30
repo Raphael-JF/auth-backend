@@ -6,17 +6,29 @@ function removeCookie(header, name) {
     .join("; ");
 }
 
-export function rewriteRequestHeaders(request, headers, cookieName) {
+export function rewriteRequestHeaders(
+  request,
+  headers,
+  cookieName,
+  service
+) {
   const result = { ...headers };
 
   // Remove untrusted identity headers.
   for (const name of Object.keys(result)) {
-    if (name.toLowerCase().startsWith("remote-")) {
+    const lower = name.toLowerCase();
+
+    if (
+      lower.startsWith("remote-") ||
+      lower.startsWith("x-forwarded-") ||
+      lower === "forwarded" ||
+      lower === "x-real-ip" ||
+      lower === "connection"
+    ) {
       delete result[name];
     }
   }
 
-  delete result["connection"];
 
   // Remove Authelia session cookie.
   if (result["cookie"]) {
@@ -36,16 +48,17 @@ export function rewriteRequestHeaders(request, headers, cookieName) {
     if (request.session.uuid) {
       result["remote-uuid"] = request.session.uuid;
     }
+
+    result["x-forwarded-for"] = request.ip;
+    result["x-forwarded-host"] = service.domain;
+    result["x-forwarded-proto"] = "https";
+    result["x-forwarded-port"] = "443";
   }
 
   return result;
 }
 
 export function rewriteResponseHeaders(headers, cookieName) {
-  console.log({
-    cookieName,
-    setCookie: headers["set-cookie"],
-  });
   const result = { ...headers };
 
   if (result["set-cookie"]) {

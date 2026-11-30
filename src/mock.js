@@ -26,6 +26,10 @@ app.get("/cookies", async (request, reply) => {
   return { message: "Cookie test" };
 });
 
+app.post("/action", async () => {
+  return { success: true };
+});
+
 await app.listen({
   host: "127.0.0.1",
   port,
