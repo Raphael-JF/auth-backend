@@ -1,10 +1,13 @@
 import Fastify from "fastify";
 import proxy from "@fastify/http-proxy";
 import { readFileSync } from "node:fs";
-import { verifySession } from "./authelia.js";
-import { canAccess } from "./authorization.js";
+
 import { rewriteRequestHeaders } from "./headers.js";
-import { isValidLoginUrl } from "./redirects.js";
+import {
+  createAuthHook,
+  createAccessHook,
+} from "./auth.js";
+import { registerAuthRoutes } from "./auth-routes.js";
 
 const config = JSON.parse(
   readFileSync(
@@ -16,9 +19,15 @@ const config = JSON.parse(
 const app = Fastify({
   logger: true,
 });
+
 app.decorateRequest("session", null);
 
-for (const [name, service] of Object.entries(config.services)) {
+for (const service of Object.values(config.services)) {
+  const authenticate = createAuthHook(config, service);
+  const authorize = createAccessHook(config, service);
+
+  registerAuthRoutes(app, config, service, authenticate);
+
   app.register(proxy, {
     upstream: service.upstream,
 
@@ -33,68 +42,12 @@ for (const [name, service] of Object.entries(config.services)) {
     websocket: false,
 
     preHandler: async (request, reply) => {
-      const optional = service.authMode === "optional";
+      await authenticate(request, reply);
 
-      let session;
+      if (reply.sent)
+        return;
 
-      try {
-        session = await verifySession(
-          request,
-          config.authelia,
-          service
-        );
-      } catch (error) {
-        request.log.error(error);
-
-        return reply.code(503).send({
-          error: "Authentication unavailable",
-        });
-      }
-
-      if (!session.authenticated) {
-        if (session.status === 403) {
-          if (optional)
-            return;
-
-          return reply.code(403).send({
-            error: "Forbidden",
-          });
-        }
-
-        if (!session.authenticationRequired) {
-          return reply.code(503).send({
-            error: "Authentication unavailable",
-          });
-        }
-
-        if (optional)
-          return;
-
-        if (["GET", "HEAD"].includes(request.method)) {
-          if (!isValidLoginUrl(session.loginUrl, config.authelia)) {
-            return reply.code(502).send({
-              error: "Invalid authentication redirect",
-            });
-          }
-
-          return reply.redirect(session.loginUrl);
-        }
-
-        return reply.code(401).send({
-          error: "Authentication required",
-        });
-      }
-
-      if (!canAccess(session, service)) {
-        if (optional)
-          return;
-
-        return reply.code(403).send({
-          error: "Forbidden",
-        });
-      }
-
-      request.session = session;
+      await authorize(request, reply);
     },
   });
 }

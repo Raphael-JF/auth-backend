@@ -38,5 +38,15 @@ export async function verifySession(request, authelia, service) {
 
   await response.body?.cancel();
 
+  if (
+    !result.authenticated &&
+    !result.authenticationRequired &&
+    result.status !== 403
+  ) {
+    throw new Error(
+      `Unexpected Authelia response: ${result.status}`
+    );
+  }
+
   return result;
 }

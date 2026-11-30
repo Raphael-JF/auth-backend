@@ -12,7 +12,7 @@ export function rewriteRequestHeaders(request, headers) {
   delete result["connection"];
 
   // Inject verified identity.
-  if (request.session?.authenticated) {
+  if (request.session?.authorized) {
     result["remote-user"] = request.session.username;
     result["remote-groups"] = request.session.groups.join(",");
 

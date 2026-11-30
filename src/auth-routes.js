@@ -1,7 +1,9 @@
-import { verifySession } from "./authelia.js";
-import { canAccess } from "./authorization.js";
-
-export function registerAuthRoutes(app, config, service) {
+export function registerAuthRoutes(
+  app,
+  config,
+  service,
+  authenticate
+) {
   const options = {
     constraints: {
       host: service.domain,
@@ -19,41 +21,24 @@ export function registerAuthRoutes(app, config, service) {
     return reply.redirect(loginUrl.href);
   });
 
-  app.get("/_auth/me", options, async (request, reply) => {
+  app.get("/_auth/me", {
+    ...options,
+    preHandler: authenticate,
+  }, async (request, reply) => {
     reply.header("cache-control", "no-store");
 
-    let session;
-
-    try {
-      session = await verifySession(
-        request,
-        config.authelia,
-        service
-      );
-    } catch (error) {
-      request.log.error(error);
-
-      return reply.code(503).send({
-        error: "Authentication unavailable",
-      });
-    }
+    const session = request.session;
 
     if (!session.authenticated) {
-      if (session.authenticationRequired || session.status === 403) {
-        return {
-          authenticated: false,
-          authorized: false,
-        };
-      }
-
-      return reply.code(503).send({
-        error: "Authentication unavailable",
-      });
+      return {
+        authenticated: false,
+        authorized: false,
+      };
     }
 
     return {
       authenticated: true,
-      authorized: canAccess(session, service),
+      authorized: session.authorized,
       username: session.username,
       groups: session.groups,
       uuid: session.uuid,
