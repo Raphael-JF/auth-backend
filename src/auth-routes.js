@@ -1,3 +1,5 @@
+import { canAccess } from "./authorization.js";
+
 export function registerAuthRoutes(
   app,
   config,
@@ -43,5 +45,28 @@ export function registerAuthRoutes(
       groups: session.groups,
       uuid: session.uuid,
     };
+  });
+
+  app.get("/_auth/services", {
+    ...options,
+    preHandler: authenticate,
+  }, async (request, reply) => {
+    reply.header("cache-control", "no-store");
+
+    const session = request.session;
+
+    return Object.entries(config.services)
+      .filter(([name, service]) => canAccess(session, service))
+      .map(([name, service]) => ({
+        name,
+        domain: service.domain,
+        url: `https://${service.domain}/`,
+      }));
+  });
+
+  app.get("/_auth/logout", options, async (request, reply) => {
+    const logoutUrl = new URL("logout", config.authelia.portalUrl);
+
+    return reply.redirect(logoutUrl.href);
   });
 }

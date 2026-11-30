@@ -17,5 +17,10 @@
   "authelia": {
     "url": "http://127.0.0.1:9091",
     "portalUrl": "https://auth.test/"
+  },
+  "authelia": {
+    "url": "http://127.0.0.1:9091",
+    "portalUrl": "https://auth.test/",
+    "cookieName": "mock_session"
   }
 }
