@@ -4,16 +4,18 @@
     "homepage": {
       "domain": "homepage.test",
       "upstream": "http://127.0.0.1:8082",
-      "allowedGroups": ["admins"]
+      "allowedGroups": ["admins"],
+      "authMode": "required"
     },
     "recipiz": {
       "domain": "recipiz.test",
       "upstream": "http://127.0.0.1:8083",
-      "allowedGroups": ["admins", "recipiz"]
+      "allowedGroups": ["admins", "recipiz"],
+      "authMode": "optional"
     }
   },
   "authelia": {
     "url": "http://127.0.0.1:9091",
     "portalUrl": "https://auth.test/"
-    }
+  }
 }

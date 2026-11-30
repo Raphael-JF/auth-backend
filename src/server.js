@@ -33,6 +33,8 @@ for (const [name, service] of Object.entries(config.services)) {
     websocket: false,
 
     preHandler: async (request, reply) => {
+      const optional = service.authMode === "optional";
+
       let session;
 
       try {
@@ -84,19 +86,15 @@ for (const [name, service] of Object.entries(config.services)) {
       }
 
       if (!canAccess(session, service)) {
+        if (optional)
+          return;
+
         return reply.code(403).send({
           error: "Forbidden",
         });
       }
 
       request.session = session;
-
-
-      request.log.info({
-        username: session.username,
-        groups: session.groups,
-        service: name,
-      }, "Authenticated request");
     },
   });
 }
