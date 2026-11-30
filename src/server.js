@@ -2,11 +2,16 @@ import Fastify from "fastify";
 import proxy from "@fastify/http-proxy";
 import { readFileSync } from "node:fs";
 
-import { rewriteRequestHeaders } from "./headers.js";
+import {
+  rewriteRequestHeaders,
+  rewriteResponseHeaders,
+} from "./headers.js";
+
 import {
   createAuthHook,
   createAccessHook,
 } from "./auth.js";
+
 import { registerAuthRoutes } from "./auth-routes.js";
 
 const config = JSON.parse(
@@ -34,9 +39,19 @@ for (const service of Object.values(config.services)) {
     constraints: {
       host: service.domain,
     },
-
+    
     replyOptions: {
-      rewriteRequestHeaders,
+      rewriteRequestHeaders: (request, headers) =>
+        rewriteRequestHeaders(
+          request,
+          headers,
+          config.authelia.cookieName
+        ),
+      rewriteResponseHeaders: (headers) =>
+        rewriteResponseHeaders(
+          headers,
+          config.authelia.cookieName
+        ),
     },
 
     websocket: false,

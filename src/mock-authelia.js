@@ -23,7 +23,12 @@ const sessions = new Map([
 ]);
 
 app.get("/api/authz/forward-auth", async (request, reply) => {
-  const session = sessions.get(request.headers.cookie);
+  const sessionCookie = (request.headers.cookie ?? "")
+    .split(";")
+    .map(cookie => cookie.trim())
+    .find(cookie => cookie.startsWith("mock_session="));
+
+  const session = sessions.get(sessionCookie);
 
   if (!session) {
     const target = new URL(

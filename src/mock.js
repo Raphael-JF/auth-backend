@@ -16,6 +16,16 @@ app.get("/headers", async (request) => {
   return request.headers;
 });
 
+app.get("/cookies", async (request, reply) => {
+  reply.header("set-cookie", [
+    "mock_session=fake; Path=/",
+    "theme=dark; Path=/",
+    "language=fr; Path=/",
+  ]);
+
+  return { message: "Cookie test" };
+});
+
 await app.listen({
   host: "127.0.0.1",
   port,
