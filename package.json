@@ -1,0 +1,26 @@
+{
+  "name": "auth-backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node --watch src/server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Raphael-JF/auth-backend.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Raphael-JF/auth-backend/issues"
+  },
+  "homepage": "https://github.com/Raphael-JF/auth-backend#readme",
+  "dependencies": {
+    "@fastify/http-proxy": "^11.7.1",
+    "fastify": "^5.12.8"
+  }
+}

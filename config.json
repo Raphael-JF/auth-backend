@@ -1,0 +1,16 @@
+{
+  "port": 8090,
+  "services": {
+    "homepage": {
+      "domain": "homepage.test",
+      "upstream": "http://127.0.0.1:8082"
+    },
+    "recipiz": {
+      "domain": "recipiz.test",
+      "upstream": "http://127.0.0.1:8083"
+    }
+  },
+  "authelia": {
+    "url": "http://127.0.0.1:9091"
+  }
+}
