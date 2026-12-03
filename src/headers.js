@@ -40,6 +40,13 @@ export function rewriteRequestHeaders(
       delete result["cookie"];
   }
 
+
+  result["x-forwarded-for"] = request.ip;
+  result["x-forwarded-host"] = service.domain;
+  result["x-forwarded-proto"] = "https";
+  result["x-forwarded-port"] = "443";
+  result["host"] = service.domain;
+
   // Inject verified identity.
   if (request.session?.authorized) {
     result["remote-user"] = request.session.username;
@@ -49,11 +56,8 @@ export function rewriteRequestHeaders(
       result["remote-uuid"] = request.session.uuid;
     }
 
-    result["x-forwarded-for"] = request.ip;
-    result["x-forwarded-host"] = service.domain;
-    result["x-forwarded-proto"] = "https";
-    result["x-forwarded-port"] = "443";
   }
+
 
   return result;
 }
