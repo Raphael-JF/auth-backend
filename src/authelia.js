@@ -32,7 +32,6 @@ export async function verifySession(request, authelia, service) {
       .map(group => group.trim())
       .filter(Boolean),
 
-    uuid: response.headers.get("remote-uuid"),
     loginUrl: response.headers.get("location"),
   };
 

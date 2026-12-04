@@ -51,4 +51,21 @@ const configSchema = z.strictObject({
 
     cookieName: z.string().regex(/^[a-zA-Z0-9_-]+$/),
   }),
+  ldap: z.strictObject({
+    url: z.url({
+      protocol: /^ldaps?$/,
+    }),
+
+    bindDN: z.string().min(2),
+
+    baseDN: z.string().min(2),
+
+    passwordFile: z.string().min(2),
+
+    usernameAttribute: z.string()
+    .regex(/^[a-zA-Z][a-zA-Z1-9-]*$/),
+
+    uuidAttribute: z.string()
+    .regex(/^[a-zA-Z][a-zA-Z1-9-]*$/),
+  }),
 });

@@ -6,6 +6,11 @@ let
   configFile = pkgs.writeText "auth-backend.json"
     (builtins.toJSON {
       inherit (cfg) port services authelia;
+
+      ldap = cfg.ldap // {
+        passwordFile =
+          "/run/credentials/auth-backend.service/ldap-password";
+      };
     });
 in
 {
@@ -64,6 +69,34 @@ in
         default = "authelia_session";
       };
     };
+    ldap = {
+      url = lib.mkOption {
+        type = lib.types.str;
+      };
+
+      bindDN = lib.mkOption {
+        type = lib.types.str;
+      };
+
+      baseDN = lib.mkOption {
+        type = lib.types.str;
+      };
+
+      passwordFile = lib.mkOption {
+        type = lib.types.str;
+        description = "Path to the LDAP bind password file";
+      };
+
+      usernameAttribute = lib.mkOption {
+        type = lib.types.str;
+        default = "uid";
+      };
+
+      uuidAttribute = lib.mkOption {
+        type = lib.types.str;
+        default = "entryUUID";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -76,6 +109,9 @@ in
       environment.CONFIG_PATH = configFile;
 
       serviceConfig = {
+        LoadCredential = [
+          "ldap-password:${cfg.ldap.passwordFile}"
+        ];
         ExecStart = "${cfg.package}/bin/auth-backend";
 
         DynamicUser = true;

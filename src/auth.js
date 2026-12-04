@@ -1,6 +1,7 @@
 import { isValidLoginUrl } from "./redirects.js";
 import { verifySession } from "./authelia.js";
 import { canAccess } from "./authorization.js";
+import { resolveUUID } from "./ldap.js";
 
 export function createAuthHook(config, service) {
   return async (request, reply) => {
@@ -10,6 +11,21 @@ export function createAuthHook(config, service) {
         config.authelia,
         service
       );
+
+      session.uuid = null;
+
+      if (session.authenticated) {
+        session.uuid = await resolveUUID(
+          config.ldap,
+          session.username
+        );
+
+        if (!session.uuid) {
+          return reply.code(403).send({
+            error: "Unknown LDAP identity",
+          });
+        }
+      }
 
       request.session = {
         ...session,
