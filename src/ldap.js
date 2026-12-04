@@ -3,6 +3,10 @@ import { readFile } from "node:fs/promises";
 
 let clientPromise = null;
 
+const uuidCache = new Map();
+const CACHE_TTL = 5 * 60 * 1000;
+const CACHE_MAX_SIZE = 1000;
+
 async function connect(ldap) {
   const password = (
     await readFile(ldap.passwordFile, "utf8")
@@ -39,6 +43,14 @@ function getClient(ldap) {
 }
 
 export async function resolveUUID(ldap, username) {
+  const cached = uuidCache.get(username);
+
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.uuid;
+  }
+
+  uuidCache.delete(username);
+
   const client = await getClient(ldap);
 
   const { searchEntries } = await client.search(
@@ -63,6 +75,16 @@ export async function resolveUUID(ldap, username) {
 
   if (typeof uuid !== "string" || !uuid)
     throw new Error("Missing LDAP UUID");
+
+  // Limit cache size
+  if (uuidCache.size >= CACHE_MAX_SIZE) {
+    uuidCache.delete(uuidCache.keys().next().value);
+  }
+
+  uuidCache.set(username, {
+    uuid,
+    expiresAt: Date.now() + CACHE_TTL,
+  });
 
   return uuid;
 }
